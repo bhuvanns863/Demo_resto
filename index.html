@@ -392,14 +392,14 @@
     </div>
 
     <!-- =================================================================
-         SHORTLIST SLIDE-UP DRAWER (SAVED DISHES WITH +/- QUANTITY)
+         SHORTLIST SLIDE-UP DRAWER (SAVED DISHES + ONE-TAP ORDERING)
          ================================================================= -->
     <div id="shortlist-drawer" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-charcoal/50 backdrop-blur-xs p-0 sm:p-4" role="dialog" aria-modal="true">
-        <div class="bg-ivory w-full max-w-lg max-h-[84vh] flex flex-col rounded-t-3xl sm:rounded-3xl border-t sm:border border-borderWarm shadow-2xl sheet-animate overflow-hidden">
-            <div class="px-6 py-4 bg-white border-b border-borderWarm flex items-center justify-between">
+        <div class="bg-ivory w-full max-w-lg max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl border-t sm:border border-borderWarm shadow-2xl sheet-animate overflow-hidden">
+            <div class="px-6 py-4 bg-white border-b border-borderWarm flex items-center justify-between shrink-0">
                 <div>
-                    <h3 class="font-serif text-2xl font-bold text-emeraldDeep">Your Shortlist</h3>
-                    <p class="text-[11px] text-muted">Show this list to your server when ready to order</p>
+                    <h3 id="drawer-heading" class="font-serif text-2xl font-bold text-emeraldDeep">Your Shortlist</h3>
+                    <p id="drawer-subheading" class="text-[11px] text-muted">Review your dishes &amp; send directly to our kitchen</p>
                 </div>
                 <button onclick="toggleShortlistDrawer(false)" type="button" aria-label="Close shortlist"
                     class="w-8 h-8 rounded-full bg-ivory border border-borderWarm text-muted hover:text-emeraldDeep flex items-center justify-center text-sm">
@@ -407,18 +407,118 @@
                 </button>
             </div>
 
-            <div id="shortlist-items-container" class="p-5 overflow-y-auto space-y-2.5 flex-grow">
-                <!-- Shortlisted dishes with +/- steppers injected here -->
+            <!-- Scrollable Drawer Body -->
+            <div class="p-5 overflow-y-auto space-y-4 flex-grow">
+                <!-- Active Shortlist Items -->
+                <div id="shortlist-items-container" class="space-y-2.5">
+                    <!-- Shortlisted dishes with +/- steppers injected here -->
+                </div>
+
+                <!-- Order Details Form (Table, Name & Cooking Notes) -->
+                <div id="order-details-form" class="hidden bg-white border border-borderWarm rounded-2xl p-4 space-y-3 card-elevation">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-emeraldDeep">Order Details</h4>
+                        <span id="table-autofill-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-goldLight text-emeraldDeep">
+                            ✦ Auto-detected from QR
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="order-table-input" class="block text-[11px] font-semibold text-muted mb-1">
+                                Table No. <span class="text-nonveg">*</span>
+                            </label>
+                            <input
+                                id="order-table-input"
+                                type="text"
+                                placeholder="e.g. 4"
+                                maxlength="12"
+                                class="w-full bg-ivory border border-borderWarm rounded-xl px-3 py-2 text-xs font-semibold text-charcoal placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-emeraldDeep/15 focus:border-emeraldDeep"
+                            >
+                        </div>
+                        <div>
+                            <label for="order-guest-name" class="block text-[11px] font-semibold text-muted mb-1">
+                                Your Name <span class="font-normal">(Optional)</span>
+                            </label>
+                            <input
+                                id="order-guest-name"
+                                type="text"
+                                placeholder="e.g. Rahul"
+                                maxlength="40"
+                                class="w-full bg-ivory border border-borderWarm rounded-xl px-3 py-2 text-xs text-charcoal placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-emeraldDeep/15 focus:border-emeraldDeep"
+                            >
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="order-notes" class="block text-[11px] font-semibold text-muted mb-1">
+                            Kitchen Notes <span class="font-normal">(Optional)</span>
+                        </label>
+                        <input
+                            id="order-notes"
+                            type="text"
+                            placeholder="e.g. Less spicy, extra butter on naan..."
+                            maxlength="140"
+                            class="w-full bg-ivory border border-borderWarm rounded-xl px-3 py-2 text-xs text-charcoal placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-emeraldDeep/15 focus:border-emeraldDeep"
+                        >
+                    </div>
+
+                    <!-- Inline Validation Error (Replaces alert()) -->
+                    <p id="order-error-msg" class="hidden text-[11px] font-semibold text-nonveg bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+                </div>
+
+                <!-- Order Sent Confirmation View -->
+                <div id="order-success-view" class="hidden py-3 text-center space-y-4">
+                    <div class="w-14 h-14 mx-auto rounded-full bg-emeraldDeep text-gold border-2 border-gold/50 flex items-center justify-center shadow-md">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                    </div>
+
+                    <div>
+                        <span id="confirm-order-id" class="inline-block text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-goldLight text-emeraldDeep">
+                            Order #SC-0000
+                        </span>
+                        <h4 class="font-serif text-2xl font-bold text-emeraldDeep mt-1.5">Order Sent to Kitchen!</h4>
+                        <p id="confirm-order-meta" class="text-xs text-muted mt-1">Table 4 &bull; Just now</p>
+                    </div>
+
+                    <div id="confirm-order-summary" class="bg-white border border-borderWarm rounded-2xl p-4 text-left space-y-2 card-elevation">
+                        <!-- Receipt lines injected via JS -->
+                    </div>
+
+                    <!-- Shown only while testing before pasting Google Apps Script URL -->
+                    <div id="demo-mode-notice" class="hidden text-left bg-amber-50 border border-amber-200 rounded-2xl p-3 text-[11px] text-amber-900 leading-relaxed">
+                        <strong class="font-semibold">Demo Mode:</strong> Paste your free Google Apps Script Web App URL into <code class="font-mono bg-amber-100 px-1 rounded">ORDER_CONFIG.googleScriptUrl</code> to receive live orders in Google Sheets &amp; Email.
+                    </div>
+
+                    <button onclick="finishOrderAndClose()" type="button"
+                        class="w-full py-3 px-4 rounded-2xl bg-emeraldDeep hover:bg-emeraldHover text-ivory text-xs font-semibold tracking-wide transition-all active:scale-[0.98] shadow-sm">
+                        Done &mdash; Back to Menu
+                    </button>
+                </div>
             </div>
 
-            <div id="shortlist-footer" class="hidden px-6 py-4 bg-white border-t border-borderWarm flex items-center justify-between gap-3">
-                <div>
-                    <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Estimated Subtotal</div>
-                    <div id="shortlist-total" class="font-serif text-2xl font-bold text-emeraldDeep">₹0</div>
+            <!-- Drawer Footer with Subtotal & One-Tap Send Button -->
+            <div id="shortlist-footer" class="hidden px-6 py-4 bg-white border-t border-borderWarm space-y-3 shrink-0">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Estimated Subtotal</div>
+                        <div id="shortlist-total" class="font-serif text-2xl font-bold text-emeraldDeep leading-none mt-0.5">₹0</div>
+                    </div>
+                    <button onclick="clearShortlist()" type="button"
+                        class="px-3 py-1.5 rounded-xl border border-borderWarm text-[11px] font-semibold text-muted hover:text-nonveg hover:border-nonveg/40 transition-colors">
+                        Clear All
+                    </button>
                 </div>
-                <button onclick="clearShortlist()" type="button"
-                    class="px-4 py-2 rounded-xl border border-borderWarm text-xs font-semibold text-muted hover:text-nonveg hover:border-nonveg/40 transition-colors">
-                    Clear All
+
+                <button id="place-order-btn" onclick="submitOrder()" type="button"
+                    class="w-full py-3.5 px-4 rounded-2xl bg-emeraldDeep hover:bg-emeraldHover text-ivory text-xs font-semibold tracking-wide flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-md disabled:opacity-60 disabled:cursor-not-allowed">
+                    <svg id="order-btn-spinner" class="hidden w-4 h-4 animate-spin text-gold" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                    </svg>
+                    <span id="order-btn-label">Place Order &mdash; Notify Kitchen</span>
                 </button>
             </div>
         </div>
@@ -448,6 +548,15 @@
                 { open: 12.0, close: 15.5 }, // Lunch: 12:00 PM – 3:30 PM
                 { open: 19.0, close: 23.0 }  // Dinner: 7:00 PM – 11:00 PM
             ]
+        };
+
+        /* =====================================================================
+           1B. ONE-TAP ORDER NOTIFICATION SETTINGS (GOOGLE SHEETS + EMAIL)
+           Paste your deployed Google Apps Script Web App URL below.
+           Leave empty ("") to preview in Demo Mode before going live.
+           ===================================================================== */
+        const ORDER_CONFIG = {
+            googleScriptUrl: ""
         };
 
         const CATEGORIES = [
@@ -959,6 +1068,8 @@
         let shortlist = {};            // Map of { [dishId]: quantity }
         let modalDishId = null;
         let bannerTimer = null;
+        let detectedTable = '';
+        let isSubmittingOrder = false;
 
         /* =====================================================================
            3. INITIALIZATION & LIVE STATUS
@@ -971,13 +1082,16 @@
                 document.getElementById('res-hours-short').textContent = RESTAURANT_INFO.hoursShort;
                 document.getElementById('res-address').textContent = RESTAURANT_INFO.address;
 
-                // Dynamic table banner via ?table=X query parameter
+                // Dynamic table banner & auto-fill order form via ?table=X query parameter
                 const params = new URLSearchParams(window.location.search);
                 const tableParam = params.get('table');
                 if (tableParam && tableParam.trim() !== '') {
                     const cleanTable = tableParam.trim().replace(/^table\s*/i, '');
+                    detectedTable = cleanTable;
                     document.getElementById('table-number-text').textContent = `Table ${cleanTable}`;
                     document.getElementById('table-banner').classList.remove('hidden');
+                    document.getElementById('order-table-input').value = cleanTable;
+                    document.getElementById('table-autofill-badge').classList.remove('hidden');
                 }
 
                 // Live Open / Closed badge based on shifts
@@ -1459,16 +1573,28 @@
         function toggleShortlistDrawer(show) {
             const drawer = document.getElementById('shortlist-drawer');
             drawer.classList.toggle('hidden', !show);
-            if (show) renderShortlistDrawer();
+            if (show) {
+                // Reset success screen if opening fresh
+                document.getElementById('order-success-view').classList.add('hidden');
+                document.getElementById('shortlist-items-container').classList.remove('hidden');
+                document.getElementById('drawer-heading').textContent = 'Your Shortlist';
+                document.getElementById('drawer-subheading').textContent = 'Review your dishes & send directly to our kitchen';
+                renderShortlistDrawer();
+            }
             updateShortlistBanner();
         }
 
         function renderShortlistDrawer() {
             const container = document.getElementById('shortlist-items-container');
+            const form = document.getElementById('order-details-form');
             const footer = document.getElementById('shortlist-footer');
+            const errorMsg = document.getElementById('order-error-msg');
             const entries = Object.entries(shortlist);
 
+            errorMsg.classList.add('hidden');
+
             if (entries.length === 0) {
+                form.classList.add('hidden');
                 footer.classList.add('hidden');
                 container.innerHTML = `
                     <div class="py-10 text-center">
@@ -1478,7 +1604,7 @@
                             </svg>
                         </div>
                         <p class="font-serif text-lg font-bold text-emeraldDeep">Your shortlist is empty</p>
-                        <p class="text-xs text-muted mt-1 max-w-xs mx-auto">Tap the + button on any dish to save your selections before calling your server.</p>
+                        <p class="text-xs text-muted mt-1 max-w-xs mx-auto">Tap the + button on any dish to build your order and send it straight to our kitchen.</p>
                     </div>
                 `;
                 return;
@@ -1512,7 +1638,143 @@
             }).join('');
 
             document.getElementById('shortlist-total').textContent = `₹${subtotal}`;
+            form.classList.remove('hidden');
             footer.classList.remove('hidden');
+        }
+
+        async function submitOrder() {
+            if (isSubmittingOrder) return;
+
+            const entries = Object.entries(shortlist);
+            if (entries.length === 0) return;
+
+            const tableInput = document.getElementById('order-table-input');
+            const guestNameInput = document.getElementById('order-guest-name');
+            const notesInput = document.getElementById('order-notes');
+            const errorMsg = document.getElementById('order-error-msg');
+
+            const tableNumber = tableInput.value.trim();
+            if (!tableNumber) {
+                errorMsg.textContent = 'Please enter your Table Number so our server knows where to bring your order.';
+                errorMsg.classList.remove('hidden');
+                tableInput.focus();
+                return;
+            }
+
+            errorMsg.classList.add('hidden');
+            isSubmittingOrder = true;
+
+            const btn = document.getElementById('place-order-btn');
+            const spinner = document.getElementById('order-btn-spinner');
+            const label = document.getElementById('order-btn-label');
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            label.textContent = 'Sending Order to Kitchen...';
+
+            const orderId = `SC-${Math.floor(1000 + Math.random() * 9000)}`;
+            const items = entries.map(([idStr, qty]) => {
+                const item = MENU_ITEMS.find(i => i.id === Number(idStr));
+                return {
+                    name: item.name,
+                    qty,
+                    price: item.price,
+                    lineTotal: item.price * qty,
+                    veg: item.veg
+                };
+            });
+            const subtotal = items.reduce((sum, i) => sum + i.lineTotal, 0);
+            const timestamp = new Date().toLocaleString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+
+            const payload = {
+                orderId,
+                restaurant: RESTAURANT_INFO.name,
+                table: tableNumber,
+                guestName: guestNameInput.value.trim() || 'Guest',
+                notes: notesInput.value.trim() || 'None',
+                items,
+                subtotal,
+                timestamp
+            };
+
+            const scriptUrl = (ORDER_CONFIG.googleScriptUrl || '').trim();
+            const isLiveMode = scriptUrl.startsWith('https://script.google.com/');
+
+            try {
+                if (isLiveMode) {
+                    // Send as text/plain in no-cors mode so Google Apps Script receives JSON without CORS preflight errors
+                    await fetch(scriptUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                } else {
+                    // Demo mode simulation until Google Apps Script URL is connected
+                    await new Promise(resolve => setTimeout(resolve, 850));
+                }
+
+                // Clear active shortlist and refresh menu UI
+                shortlist = {};
+                updateShortlistBadge();
+                updateShortlistBanner();
+                if (currentView === 'category') renderCategoryView();
+                else if (searchQuery) renderSearchResults();
+
+                // Switch drawer to Order Confirmation View
+                showOrderConfirmation(payload, !isLiveMode);
+                showToast(`Order ${orderId} sent to kitchen!`);
+            } catch (err) {
+                console.error('Order submission error:', err);
+                errorMsg.textContent = 'Could not reach the kitchen right now. Please check your internet connection or tap again.';
+                errorMsg.classList.remove('hidden');
+            } finally {
+                isSubmittingOrder = false;
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                label.textContent = 'Place Order — Notify Kitchen';
+            }
+        }
+
+        function showOrderConfirmation(order, isDemoMode) {
+            document.getElementById('shortlist-items-container').classList.add('hidden');
+            document.getElementById('order-details-form').classList.add('hidden');
+            document.getElementById('shortlist-footer').classList.add('hidden');
+
+            document.getElementById('drawer-heading').textContent = 'Order Confirmed';
+            document.getElementById('drawer-subheading').textContent = 'Our kitchen team has been notified';
+            document.getElementById('confirm-order-id').textContent = `Order #${order.orderId}`;
+            document.getElementById('confirm-order-meta').textContent = `Table ${order.table} • ${order.timestamp}`;
+
+            const summaryEl = document.getElementById('confirm-order-summary');
+            const linesHTML = order.items.map(i => `
+                <div class="flex items-center justify-between text-xs gap-2">
+                    <span class="text-charcoal font-medium truncate">${i.qty} &times; ${i.name}</span>
+                    <span class="text-emeraldDeep font-semibold shrink-0">₹${i.lineTotal}</span>
+                </div>
+            `).join('');
+
+            summaryEl.innerHTML = `
+                <div class="space-y-1.5">${linesHTML}</div>
+                ${order.notes !== 'None' ? `<div class="pt-2 border-t border-borderWarm/70 text-[11px] text-muted"><strong class="text-charcoal">Notes:</strong> ${order.notes}</div>` : ''}
+                <div class="pt-2 border-t border-borderWarm flex items-center justify-between">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Total</span>
+                    <span class="font-serif text-xl font-bold text-emeraldDeep">₹${order.subtotal}</span>
+                </div>
+            `;
+
+            document.getElementById('demo-mode-notice').classList.toggle('hidden', !isDemoMode);
+            document.getElementById('order-success-view').classList.remove('hidden');
+        }
+
+        function finishOrderAndClose() {
+            document.getElementById('order-notes').value = '';
+            toggleShortlistDrawer(false);
         }
 
         function clearShortlist() {
